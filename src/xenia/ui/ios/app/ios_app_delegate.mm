@@ -54,6 +54,18 @@ namespace {
 // -psn_0_1234 or user-defaults overrides like -NSDocumentRevisionsDebugMode YES, which the parser
 // would reject. Those go, with the value that follows them. iOS apps get theirs from the config
 // file alone.
+// The game a one-game app boots: Info.plist's XeniOSBundledGame, a path relative to the bundle's
+// resources (e.g. "Game/game.iso"), when that file or folder exists; nil in the ordinary app.
+NSString* XeniaBundledGamePath() {
+  id name = [NSBundle.mainBundle objectForInfoDictionaryKey:@"XeniOSBundledGame"];
+  if (![name isKindOfClass:NSString.class] || ![name length] || [name hasPrefix:@"/"] ||
+      [name containsString:@".."]) {
+    return nil;
+  }
+  NSString* path = [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:name];
+  return [NSFileManager.defaultManager fileExistsAtPath:path] ? path : nil;
+}
+
 std::vector<std::string> LaunchArguments() {
   NSArray<NSString*>* process_arguments = NSProcessInfo.processInfo.arguments;
   std::vector<std::string> arguments = {process_arguments.firstObject.UTF8String ?: "xenios"};
@@ -416,6 +428,13 @@ void HandleMacQuitSignals() {
       // After the scene's window is on screen.
       dispatch_async(dispatch_get_main_queue(), ^{
         [vc launchGameAtStartupPath:target];
+      });
+    } else if (NSString* bundled = XeniaBundledGamePath()) {
+      // A one-game app (made by iBuilder from this app and a disc image): the game is packed in the
+      // bundle and named by Info.plist's XeniOSBundledGame; it boots at once, as a target would.
+      XELOGI("iOS: booting the bundled game");
+      dispatch_async(dispatch_get_main_queue(), ^{
+        [vc launchGameAtStartupPath:bundled];
       });
     }
   }
