@@ -55,7 +55,7 @@ namespace {
 // would reject. Those go, with the value that follows them. iOS apps get theirs from the config
 // file alone.
 // The game a one-game app boots: Info.plist's XeniOSBundledGame, a path relative to the bundle's
-// resources (e.g. "Game/game.iso"), when that file or folder exists; nil in the ordinary app.
+// resources (e.g. "Game/game.iso" or a .zar), when that file or folder exists; nil in the ordinary app.
 NSString* XeniaBundledGamePath() {
   id name = [NSBundle.mainBundle objectForInfoDictionaryKey:@"XeniOSBundledGame"];
   if (![name isKindOfClass:NSString.class] || ![name length] || [name hasPrefix:@"/"] ||
